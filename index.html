@@ -666,7 +666,7 @@ const I={
 
 /* ---------- State ---------- */
 const initial=()=>({route:'welcome',slide:0,first:'',last:'',email:'',pw:'',goals:[],monitor:true,card:null,budget:500,learn:false,learnDone:false,pkOpen:false,pk:{src:null,inc:null,bills:[]},view:'bar',freq:'week',manual:null,ciDraft:{},ciFrom:'app',ciRemind:true,logAmt:'',logCat:null,cmode:null,applied:false,pack:'simple',ownOpen:false,sugDone:false,emailAsk:false,wAsk:false,liked:[],mday:'1',mdayN:'5',accounts:[],pick:[],
-  widget:{on:false,size:'medium',theme:'green',amounts:false},recap:['rings','score','pace','category','surprise'],sIdx:-1,revealed:false,choice:null,save:25,saveCustom:false,saveTxt:'',time:'09:00',schedule:'day',bureau:'TransUnion',channels:['push'],deliverErr:false,phone:'',day:'Sun',
+  widget:{on:false,size:'medium',theme:'green',amounts:false},recap:['rings','score','pace','category','surprise'],sIdx:-1,revealed:false,choice:null,save:25,saveCustom:false,saveTxt:'',saveSug:false,time:'09:00',schedule:'day',bureau:'TransUnion',channels:['push'],deliverErr:false,phone:'',day:'Sun',
   storyI:0,storyFrom:'ready',agree:false,verified:false,linked:false,tab:'home',flow:'out',open:null,selDay:19,sheet:null,toast:null,hint:false});
 let S=initial(), lastRoute=null;
 
@@ -873,7 +873,12 @@ function hero(){
     c=`<div class="ct"><span>Spending calendar</span><small>November</small></div><div class="bigcal">${cells}</div><div class="read">Nov ${S.selDay}: ${amt?$m(amt)+' spent':'No-spend day'}</div><div class="legend">Less <i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i> More</div>`}
   return c;
 }
-const saveChips=()=>`<div class="lab" style="margin-top:24px">Weekly savings goal</div><div class="chips"><button class="chip ${!S.saveCustom&&S.save===0?'on':''}" data-act="save" data-v="0">None</button>${[10,25,50].map(v=>`<button class="chip ${!S.saveCustom&&S.save===v?'on':''}" data-act="save" data-v="${v}">${$m(v)}</button>`).join('')}<button class="chip ${S.saveCustom?'on':''}" data-act="save" data-v="custom">Custom</button></div>${S.saveCustom?`<div class="field" style="margin-top:12px"><label for="saveC" style="font-size:15px">Your weekly amount</label><div class="dollar"><span>$</span><input id="saveC" class="input" inputmode="numeric" maxlength="5" data-bind="saveTxt" value="${esc(S.saveTxt)}" autocomplete="off" placeholder="0"></div></div>`:''}`;
+const SAVE_PCT=.10,saveSug=()=>S.learn?{wk:5,mo:22}:(()=>{const wk=Math.max(5,Math.round(S.budget*SAVE_PCT/4.33/5)*5);return {wk,mo:Math.round(wk*4.33)}})();
+const saveMath=wk=>`${$m(wk)} a week is about ${$m(Math.round(wk*4.33))} a month and ${$m(wk*52)} a year.`;
+const saveChips=()=>{const g=saveSug();return `<div class="lab" style="margin-top:24px">How much do you want to set aside each week?</div><div class="hint">Money you don’t spend, for later. Even $5 counts.</div><div class="chips"><button class="chip ${!S.saveCustom&&S.save===0?'on':''}" data-act="save" data-v="0">None</button>${[5,10,25,50].map(v=>`<button class="chip ${!S.saveCustom&&S.save===v?'on':''}" data-act="save" data-v="${v}">${$m(v)}</button>`).join('')}<button class="chip ${S.saveCustom?'on':''}" data-act="save" data-v="custom">Custom</button></div>${S.saveCustom?`<div class="field" style="margin-top:12px"><label for="saveC" style="font-size:15px">Your weekly amount</label><div class="dollar"><span>$</span><input id="saveC" class="input" inputmode="numeric" maxlength="5" data-bind="saveTxt" value="${esc(S.saveTxt)}" autocomplete="off" placeholder="0"></div></div>`:''}
+  <div class="peer" id="smath">${S.save?saveMath(S.save):'No savings goal for now. You can add one anytime.'}</div>
+  ${S.saveSug?`<div class="pk"><div class="pkh"><b>A place to start</b><button class="pkx" data-act="savesug" aria-label="Close">${I.x}</button></div><div class="pkr" style="margin-top:10px"><small>Our suggestion</small><strong>${$m(g.wk)} a week</strong><p>${S.learn?`You don’t have a plan yet, so start small. After 2 weeks we’ll suggest an amount that fits what you spend.`:`That’s about 10% of your ${$m(S.budget)} plan. Small enough not to miss, and it adds up to ${$m(g.wk*52)} a year.`}</p><button class="btn" data-act="saveuse">Use ${$m(g.wk)}</button></div><div class="pkd">${I.info}<span>Saving 10% or more is a common goal. Start lower if you need to and raise it later.</span></div></div>`
+  :`<div class="alt"><button class="altb" data-act="savesug">${SPARK}<span><b>Not sure? Suggest an amount</b><small>${S.learn?'A small amount to start':'Based on your plan'}</small></span>${I.chev}</button></div>`}`};
 const viewOpts=[['bar','Progress'],['cal','Calendar'],['daily','Daily'],['cats','Categories'],['rings','Money Rings']];
 const miniV={bar:'<svg width="48" height="34"><rect y="14" width="48" height="7" rx="3.5" fill="#DDE3E6"/><rect x="18" y="14" width="30" height="7" rx="3.5" fill="#008600"/></svg>',
  cal:'<svg width="48" height="34" fill="#008600">'+[...Array(15)].map((_,i)=>`<rect x="${(i%5)*10+1}" y="${Math.floor(i/5)*11+1}" width="8" height="9" rx="2" opacity="${[.2,.5,.9,.3,1,.6,.2,.8,.4,1,.3,.7,.2,.5,.9][i]}"/>`).join('')+'</svg>',
@@ -1275,7 +1280,7 @@ const A={
  card:v=>{S.card=v;render()},budget:v=>{S.budget=+v;S.learn=false;render()},
  pkopen:()=>{S.pkOpen=!S.pkOpen;render()},pksrc:v=>{S.pk.src=v;render()},pkinc:v=>{S.pk.inc=v;render()},
  pkbill:v=>{const b=S.pk.bills;S.pk.bills=v==='none'?(b.includes('none')?[]:['none']):b.includes(v)?b.filter(x=>x!==v):[...b.filter(x=>x!=='none'),v];render()},
- pkuse:()=>{const c=pkCalc();S.budget=c.b;S.learn=false;S.pkOpen=false;if(c.save){if([10,25,50].includes(c.save)){S.saveCustom=false;S.save=c.save}else{S.saveCustom=true;S.saveTxt=String(c.save);S.save=c.save}}toast(`Plan set: ${$m(c.b)} a month`)},
+ pkuse:()=>{const c=pkCalc();S.budget=c.b;S.learn=false;S.pkOpen=false;if(c.save){if([5,10,25,50].includes(c.save)){S.saveCustom=false;S.save=c.save}else{S.saveCustom=true;S.saveTxt=String(c.save);S.save=c.save}}toast(`Plan set: ${$m(c.b)} a month`)},
  learn:v=>{S.learn=v==='1';S.pkOpen=false;S.learnDone=false;render()},learnskip:()=>{S.learnDone=true;render()},
  learnuse:()=>{const lp=learnPlan();S.budget=lp.mo;S.learn=false;S.learnDone=false;toast(`Plan set: ${$m(lp.mo)} a month`)},learnown:()=>{S.learn=false;S.learnDone=false;A.tab('custom')},view:v=>{S.view=v;render()},day:v=>{S.selDay=+v;render()},
  wsize:v=>{S.widget.size=v;render()},wtheme:v=>{S.widget.theme=v;render()},wamt:v=>{S.widget.amounts=v==='1';render()},wtoggle:()=>{S.widget.on=!S.widget.on;render()},
@@ -1289,6 +1294,7 @@ const A={
  dday:v=>{const d=PD(),i=+v,names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];vp.querySelectorAll('.dotc').forEach(c=>{c.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===v));const r=c.nextElementSibling;if(r&&r.classList.contains('ddr'))r.textContent=`${names[i]}, ${['Nov','Oct'][P().base[0]-11?1:0]} ${P().base[1]+i}: ${d.wk[i]?$m(d.wk[i]):'No spending'}`});holdStory()},
  story:()=>{S.storyI=0;S.paused=false;S.storyFrom='app';S.tab='recap';go('story')},
  agree:()=>{S.agree=!S.agree;render()},verify:()=>{S.verified=true;go('finish')},
+ savesug:()=>{S.saveSug=!S.saveSug;render()},saveuse:()=>{const w=saveSug().wk;S.saveSug=false;if([5,10,25,50].includes(w)){S.saveCustom=false;S.save=w}else{S.saveCustom=true;S.saveTxt=String(w);S.save=w}toast(`Savings goal: ${$m(w)} a week`)},
  save:v=>{if(v==='custom'){S.saveCustom=true;S.save=+S.saveTxt||0}else{S.saveCustom=false;S.save=+v}render()},sched:v=>{S.schedule=v;render()},bureau:v=>{S.bureau=v;render()},
  tab:v=>{S.tab=v;const m=vp.querySelector('.main');if(m)m.scrollTop=0;render();const n=vp.querySelector('.main');if(n)n.scrollTop=0},
  flow:v=>{S.flow=v;S.open=null;render()},open:v=>{S.open=S.open===v?null:v;render()},
@@ -1339,7 +1345,7 @@ vp.addEventListener('click',e=>{
 vp.addEventListener('animationend',e=>{if(e.animationName==='segfill'&&S.route==='story'&&!S.paused)A.snext()});
 vp.addEventListener('input',e=>{
  const t=e.target;
- if(t.dataset.bind==='saveTxt'){t.value=t.value.replace(/\D/g,'');S.save=+t.value||0}
+ if(t.dataset.bind==='saveTxt'){t.value=t.value.replace(/\D/g,'');S.save=+t.value||0;const m=document.getElementById('smath');if(m)m.textContent=S.save?saveMath(S.save):'No savings goal for now. You can add one anytime.'}
  if(t.dataset.bind){S[t.dataset.bind]=t.value;const g=document.getElementById('basicsGo');if(g)g.disabled=!(S.first.trim()&&S.last.trim());const h=document.getElementById('deliverGo');if(h)h.disabled=!deliveryValid()}
  if(t.dataset.range){S.budget=+t.value;S.learn=false;const v=document.getElementById('bval');if(v)v.textContent=$m(S.budget)}
 });
